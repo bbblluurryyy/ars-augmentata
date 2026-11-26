@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ars Augmentata</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ── Ladeanzeige OpenCV ─────────────────────────────── -->
+  <div id="loader" class="loader">
+    <div class="loader-inner">
+      <p class="eyebrow">Ars Augmentata</p>
+      <div class="progress"><div id="loader-bar" class="progress-bar"></div></div>
+      <p id="loader-text" class="muted small">Lade OpenCV …</p>
+    </div>
+  </div>
+
+  <!-- ── Start ──────────────────────────────────────────── -->
+  <section id="screen-start" class="screen active">
+    <header class="start-head">
+      <p class="eyebrow">Ars Augmentata · Prototyp 1</p>
+      <h1>Verborgene<br>Botschaften</h1>
+      <p class="muted">Eine Szene ist der Schlüssel. Gespeichert wird nur ihr Fingerabdruck, nie das Bild.</p>
+    </header>
+
+    <div class="mode-buttons">
+      <button id="btn-hide" class="big-btn">
+        <span class="big-btn-title">Verstecken</span>
+        <span class="big-btn-sub">Szene als Schlüssel festlegen</span>
+      </button>
+      <button id="btn-find" class="big-btn">
+        <span class="big-btn-title">Finden</span>
+        <span class="big-btn-sub">Szene wiedererkennen</span>
+      </button>
+    </div>
+
+    <h2 class="section-title">Verstecke</h2>
+    <ul id="entry-list" class="entry-list"></ul>
+
+    <h2 class="section-title">Testlog</h2>
+    <div class="log-row">
+      <span id="log-stats" class="muted small">–</span>
+      <div class="log-actions">
+        <button id="btn-export-start" class="text-btn">Exportieren</button>
+        <button id="btn-clear-logs" class="text-btn danger">Leeren</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Verstecken ─────────────────────────────────────── -->
+  <section id="screen-hide" class="screen">
+    <div class="stage-wrap">
+      <div class="stage" id="hide-stage">
+        <video id="hide-video" playsinline muted autoplay></video>
+        <canvas id="hide-overlay" class="overlay"></canvas>
+      </div>
+    </div>
+
+    <button class="back-btn" data-back aria-label="Zurück">←</button>
+    <p class="hint top-hint" id="hide-hint">Richte die Kamera auf eine strukturreiche Szene.</p>
+
+    <div class="bottom-bar" id="hide-controls">
+      <button id="btn-shutter" class="shutter" aria-label="Auslösen" disabled></button>
+    </div>
+
+    <form id="hide-form" class="sheet hidden" autocomplete="off">
+      <p id="fp-count" class="fp-count"></p>
+      <p id="fp-warning" class="warning hidden"></p>
+      <label>Name
+        <input id="in-label" type="text" maxlength="60" placeholder="z. B. Brunnen am Markt" required>
+      </label>
+      <label>Botschaft
+        <textarea id="in-message" rows="3" maxlength="500" placeholder="Was soll erscheinen?" required></textarea>
+      </label>
+      <div class="sheet-actions">
+        <button type="button" id="btn-retake" class="text-btn">Neu aufnehmen</button>
+        <button type="submit" class="primary-btn">Speichern</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ── Finden ─────────────────────────────────────────── -->
+  <section id="screen-find" class="screen">
+    <div class="stage-wrap">
+      <div class="stage" id="find-stage">
+        <video id="find-video" playsinline muted autoplay></video>
+        <canvas id="find-overlay" class="overlay"></canvas>
+        <div id="warmth" class="warmth" aria-hidden="true">
+          <div class="warmth-ring"></div>
+          <div class="warmth-core"></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="back-btn" data-back aria-label="Zurück">←</button>
+    <button id="btn-debug" class="debug-toggle">Debug</button>
+    <p class="hint top-hint" id="find-hint">Suche nach einer versteckten Szene …</p>
+
+    <div class="temp-bar">
+      <span class="small muted">kälter</span>
+      <div class="temp-track"><div id="temp-fill" class="temp-fill"></div></div>
+      <span class="small muted">wärmer</span>
+    </div>
+
+    <!-- Debug-Ansicht -->
+    <div id="debug" class="debug hidden">
+      <div class="debug-grid">
+        <div><span class="k">Score</span><span id="d-score" class="v">0</span></div>
+        <div><span class="k">Matches</span><span id="d-good" class="v">0</span></div>
+        <div><span class="k">Inlier</span><span id="d-inliers" class="v">0</span></div>
+        <div><span class="k">Serie</span><span id="d-streak" class="v">0</span></div>
+        <div><span class="k">Keypoints</span><span id="d-kp" class="v">0</span></div>
+        <div><span class="k">FPS</span><span id="d-fps" class="v">0</span></div>
+        <div><span class="k">ms/Frame</span><span id="d-ms" class="v">0</span></div>
+        <div><span class="k">Bester</span><span id="d-best" class="v trunc">–</span></div>
+      </div>
+      <label class="slider-row">
+        <span>Schwelle <b id="d-thr-val">40</b> Inlier</span>
+        <input id="d-thr" type="range" min="10" max="150" step="1" value="40">
+      </label>
+      <label class="check-row"><input id="d-kp-toggle" type="checkbox" checked> Keypoints anzeigen</label>
+      <ul id="d-per-entry" class="per-entry"></ul>
+      <div class="debug-actions">
+        <button id="btn-marker" class="text-btn">Markieren</button>
+        <button id="btn-export-find" class="text-btn">Testlog exportieren</button>
+      </div>
+    </div>
+
+    <!-- Botschaft -->
+    <div id="reveal" class="reveal hidden" role="dialog" aria-live="assertive">
+      <p class="eyebrow" id="reveal-label"></p>
+      <p class="reveal-msg" id="reveal-msg"></p>
+      <p class="small muted">Tippen zum Schließen</p>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
